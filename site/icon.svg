@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#020617"/>
+  <rect x="32" y="32" width="448" height="448" rx="88" fill="#0f172a" stroke="#f59e0b" stroke-width="14"/>
+  <!-- Mũ bảo hộ công trường -->
+  <path d="M128 272c0-74 57-134 128-134s128 60 128 134v18H128v-18z" fill="#f59e0b"/>
+  <rect x="234" y="124" width="44" height="148" rx="14" fill="#fbbf24"/>
+  <rect x="102" y="282" width="308" height="32" rx="16" fill="#d97706"/>
+  <!-- Mũi tên nhập kho -->
+  <path d="M256 336v74m0 0l-34-34m34 34l34-34" stroke="#10b981" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

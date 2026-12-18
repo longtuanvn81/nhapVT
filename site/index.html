@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#020617">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <title>Sổ Nhập Vật Tư Công Trường</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono for tabular numeric clarity -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- xlsx-js-style CDN for rich cell styling, borders, colors, alignments & print layout -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+        }
+        .num-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+        [contenteditable="true"]:focus {
+            outline: 3px solid #f59e0b;
+            background-color: #1e293b;
+        }
+        .safe-bottom {
+            padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER: TÊN CÔNG TRƯỜNG CHỈNH SỬA TRỰC TIẾP & NÚT CÔNG CỤ         -->
+    <!-- ===================================================================== -->
+    <header class="bg-slate-950 text-white shadow-xl border-b-4 border-amber-500 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-lg">
+                    <i data-lucide="hard-hat" class="w-6 h-6 sm:w-8 sm:h-8 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 text-amber-400 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider">
+                        <span>Sổ Nhập Vật Tư Công Trường</span>
+                        <span class="text-slate-500">•</span>
+                        <span class="text-slate-300 font-semibold normal-case">Chạm tên để sửa</span>
+                    </div>
+                    <h1
+                        id="siteNameEditable"
+                        contenteditable="true"
+                        spellcheck="false"
+                        onblur="saveSiteName()"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                        title="Bấm vào đây để đổi tên công trường"
+                        class="text-base sm:text-2xl font-black text-white tracking-tight truncate px-2 py-0.5 -ml-2 rounded-lg transition-colors cursor-text hover:bg-slate-900"
+                    >
+                        CÔNG TRƯỜNG XÂY DỰNG DÂN DỤNG & CÔNG NGHIỆP
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Thanh công cụ nhanh -->
+            <div class="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    onclick="exportStyledExcel()"
+                    class="btn-press py-2.5 px-2.5 sm:px-4 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-base bg-emerald-600 hover:bg-emerald-500 text-white flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 shadow-md cursor-pointer"
+                >
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span>Xuất Excel</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="openZaloShareModal()"
+                    class="btn-press py-2.5 px-2.5 sm:px-4 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-base bg-sky-600 hover:bg-sky-500 text-white flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 shadow-md cursor-pointer"
+                >
+                    <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span>Gửi Zalo</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="openDataModal()"
+                    class="btn-press py-2.5 px-2.5 sm:px-4 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-base bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer"
+                >
+                    <i data-lucide="database" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span>Sao lưu</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="confirmClearAllStep1()"
+                    class="btn-press py-2.5 px-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-base bg-red-950/90 hover:bg-red-800 text-red-200 border border-red-800 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer"
+                    title="Xóa toàn bộ dữ liệu"
+                >
+                    <i data-lucide="trash-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span>Xóa hết</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE (CHỈ NHẬP KHO VẬT TƯ)                                  -->
+    <!-- ===================================================================== -->
+    <main class="max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6 flex-1">
+
+        <!-- BANNER CÀI ĐẶT APP PWA (TỰ HIỆN KHI TRÌNH DUYỆT HỖ TRỢ) -->
+        <section id="pwaInstallBanner" class="hidden bg-slate-900 text-white rounded-2xl p-3.5 sm:p-4 border-2 border-amber-400 shadow-md flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                    <i data-lucide="smartphone" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-sm font-black text-amber-300">Cài đặt lên màn hình chính</div>
+                    <div class="text-xs text-slate-300 font-medium truncate">Mở nhanh như ứng dụng & dùng được khi mất mạng</div>
+                </div>
+            </div>
+            <button
+                type="button"
+                onclick="triggerPWAInstall()"
+                class="btn-press py-2 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shrink-0 cursor-pointer"
+            >
+                Cài đặt
+            </button>
+        </section>
+
+        <!-- NÚT LẬP PHIẾU NHẬP KHO CỠ LỚN CHO THỦ KHO (DESKTOP & TABLET) -->
+        <section class="hidden sm:block">
+            <button
+                type="button"
+                onclick="openInboundModal()"
+                class="btn-press w-full py-5 px-6 rounded-3xl bg-emerald-700 hover:bg-emerald-600 text-white shadow-lg border-b-4 border-emerald-950 flex items-center justify-between gap-4 cursor-pointer"
+            >
+                <div class="flex items-center gap-4 text-left">
+                    <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                        <i data-lucide="arrow-down-to-line" class="w-8 h-8 stroke-[2.5]"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-200">Ghi nhận vật tư về công trường</div>
+                        <div class="text-2xl sm:text-3xl font-black tracking-tight">LẬP PHIẾU NHẬP VẬT TƯ</div>
+                    </div>
+                </div>
+                <i data-lucide="plus-circle" class="w-9 h-9 text-emerald-200 shrink-0"></i>
+            </button>
+        </section>
+
+        <!-- THẺ TỔNG HỢP NHANH NHẬP KHO (KPI CARDS) -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border-2 border-emerald-200 shadow-xs">
+                <div class="text-[11px] sm:text-sm font-extrabold text-emerald-700 uppercase">Tổng Phiếu Nhập</div>
+                <div id="kpiInCount" class="num-mono text-2xl sm:text-3xl font-black text-emerald-700 mt-0.5">0</div>
+                <div class="text-[11px] sm:text-xs font-semibold text-slate-500 mt-0.5">Lượt nhập vật tư</div>
+            </div>
+            <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border-2 border-slate-200 shadow-xs">
+                <div class="text-[11px] sm:text-sm font-extrabold text-slate-600 uppercase">Loại Vật Tư</div>
+                <div id="kpiDistinctItems" class="num-mono text-2xl sm:text-3xl font-black text-slate-950 mt-0.5">0</div>
+                <div class="text-[11px] sm:text-xs font-semibold text-slate-500 mt-0.5">Mặt hàng đã nhập</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border-2 border-blue-200 shadow-xs">
+                <div class="text-[11px] sm:text-sm font-extrabold text-blue-800 uppercase">Tổng Khối Lượng Theo ĐVT</div>
+                <div id="kpiUnitTotals" class="text-xs sm:text-base font-extrabold text-slate-900 mt-1.5 leading-snug">Chưa có dữ liệu</div>
+            </div>
+        </section>
+
+        <!-- TỔNG HỢP THEO VẬT TƯ & NHẬT KÝ NHẬP KHO -->
+        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 sm:p-5 bg-slate-900 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+                <div class="grid grid-cols-2 sm:flex rounded-2xl bg-slate-800 p-1.5 gap-1.5">
+                    <button
+                        type="button"
+                        id="tabLogBtn"
+                        onclick="switchTab('LOG')"
+                        class="py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base bg-emerald-500 text-slate-950 shadow cursor-pointer transition"
+                    >
+                        Nhật Ký Nhập
+                    </button>
+                    <button
+                        type="button"
+                        id="tabSummaryBtn"
+                        onclick="switchTab('SUMMARY')"
+                        class="py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base text-slate-300 hover:text-white cursor-pointer transition"
+                    >
+                        Tổng Hợp Vật Tư
+                    </button>
+                </div>
+
+                <!-- Tìm kiếm & Lọc ngày/tháng -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div class="relative flex-1 sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            oninput="renderAll()"
+                            placeholder="Tìm tên vật tư, xe, NCC..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-400 font-semibold text-sm sm:text-base focus:outline-none focus:border-emerald-400"
+                        >
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="month"
+                            id="monthFilterInput"
+                            onchange="renderAll()"
+                            title="Lọc theo tháng nhập"
+                            class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-sm sm:text-base focus:outline-none focus:border-emerald-400"
+                        >
+                        <button
+                            type="button"
+                            onclick="resetFilters()"
+                            class="py-2.5 px-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm cursor-pointer shrink-0"
+                        >
+                            Xóa lọc
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: NHẬT KÝ NHẬP KHO CHI TIẾT -->
+            <div id="logView">
+                <!-- Mobile Card List (hiển thị trên màn hình nhỏ < 640px) -->
+                <div id="mobileLogCards" class="sm:hidden divide-y divide-slate-200"></div>
+
+                <!-- Desktop/Tablet Table (hiển thị từ 640px trở lên) -->
+                <div class="hidden sm:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b-2 border-slate-300 text-slate-700 text-xs sm:text-sm font-black uppercase">
+                                <th class="py-3.5 px-4 text-center w-14">STT</th>
+                                <th class="py-3.5 px-4 text-center">Ngày Nhập</th>
+                                <th class="py-3.5 px-4">Tên Vật Tư</th>
+                                <th class="py-3.5 px-3 text-center">ĐVT</th>
+                                <th class="py-3.5 px-4 text-right text-emerald-800">Số Lượng Nhập</th>
+                                <th class="py-3.5 px-4">Biển Số Xe / Nhà Cung Cấp</th>
+                                <th class="py-3.5 px-4">Ghi Chú</th>
+                                <th class="py-3.5 px-3 text-center w-16">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody" class="divide-y divide-slate-200 text-sm sm:text-base font-semibold"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW 2: TỔNG HỢP SỐ LƯỢNG NHẬP THEO VẬT TƯ -->
+            <div id="summaryView" class="hidden">
+                <!-- Mobile Summary Cards -->
+                <div id="mobileSummaryCards" class="sm:hidden divide-y divide-slate-200"></div>
+
+                <!-- Desktop/Tablet Summary Table -->
+                <div class="hidden sm:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b-2 border-slate-300 text-slate-700 text-xs sm:text-sm font-black uppercase">
+                                <th class="py-3.5 px-4 text-center w-14">STT</th>
+                                <th class="py-3.5 px-4">Tên Vật Tư</th>
+                                <th class="py-3.5 px-3 text-center">ĐVT</th>
+                                <th class="py-3.5 px-4 text-center">Số Lần Nhập</th>
+                                <th class="py-3.5 px-4 text-right text-emerald-800">Tổng Số Lượng Nhập</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summaryTableBody" class="divide-y divide-slate-200 text-sm sm:text-base font-semibold"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TRẠNG THÁI TRỐNG + NÚT NẠP DỮ LIỆU MẪU -->
+            <div id="emptyStateBox" class="hidden py-10 px-5 text-center space-y-4">
+                <div class="w-16 h-16 rounded-3xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+                    <i data-lucide="package-plus" class="w-9 h-9"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-lg sm:text-xl font-black text-slate-900">Chưa có phiếu nhập vật tư nào</h3>
+                    <p class="text-sm sm:text-base text-slate-600 font-medium max-w-md mx-auto">
+                        Bấm nút <strong>LẬP PHIẾU NHẬP VẬT TƯ</strong> để ghi nhận vật tư về công trường, hoặc nạp dữ liệu mẫu để xem thử.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onclick="loadSampleData()"
+                    class="btn-press inline-flex items-center gap-2 py-3 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-sm sm:text-base shadow cursor-pointer"
+                >
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span>Nạp dữ liệu mẫu nhập kho</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- THANH HÀNH ĐỘNG CỐ ĐỊNH DƯỚI ĐÁY MÀN HÌNH CHO ĐIỆN THOẠI              -->
+    <!-- ===================================================================== -->
+    <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-slate-200 px-3.5 pt-2.5 safe-bottom shadow-[0_-6px_20px_rgba(15,23,42,0.1)]">
+        <button
+            type="button"
+            onclick="openInboundModal()"
+            class="btn-press w-full py-3.5 px-5 rounded-2xl bg-emerald-700 active:bg-emerald-800 text-white shadow-lg border-b-4 border-emerald-950 flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+            <i data-lucide="plus-circle" class="w-6 h-6 stroke-[2.5]"></i>
+            <span class="text-lg font-black tracking-tight">LẬP PHIẾU NHẬP VẬT TƯ</span>
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL LẬP PHIẾU NHẬP VẬT TƯ                                           -->
+    <!-- ===================================================================== -->
+    <div id="inboundModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-slate-300 overflow-hidden max-h-[94vh] flex flex-col">
+            <div class="bg-emerald-700 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <h2 class="text-lg sm:text-2xl font-black flex items-center gap-2">
+                    <i data-lucide="arrow-down-to-line" class="w-6 h-6"></i>
+                    <span>LẬP PHIẾU NHẬP VẬT TƯ</span>
+                </h2>
+                <button type="button" onclick="closeInboundModal()" class="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white cursor-pointer">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <form id="inboundForm" onsubmit="handleInboundSubmit(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Ngày nhập *</label>
+                        <input
+                            type="date"
+                            id="inboundDateInput"
+                            required
+                            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-bold text-base focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Đơn vị tính (ĐVT) *</label>
+                        <div class="relative">
+                            <input
+                                type="text"
+                                id="inboundUnitInput"
+                                list="unitOptionsList"
+                                required
+                                placeholder="Chọn hoặc gõ ĐVT..."
+                                class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-bold text-base focus:outline-none"
+                            >
+                            <datalist id="unitOptionsList">
+                                <option value="Bao"></option>
+                                <option value="Cây"></option>
+                                <option value="m3"></option>
+                                <option value="m2"></option>
+                                <option value="md"></option>
+                                <option value="Viên"></option>
+                                <option value="Kg"></option>
+                                <option value="Tấn"></option>
+                                <option value="Cuộn"></option>
+                                <option value="Hộp"></option>
+                                <option value="Bộ"></option>
+                                <option value="Lít"></option>
+                                <option value="Can"></option>
+                                <option value="Thùng"></option>
+                            </datalist>
+                        </div>
+                        <div id="quickUnitChips" class="mt-2 flex flex-wrap gap-1.5">
+                            <button type="button" onclick="selectQuickUnit('Bao')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Bao</button>
+                            <button type="button" onclick="selectQuickUnit('Cây')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Cây</button>
+                            <button type="button" onclick="selectQuickUnit('m3')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">m3</button>
+                            <button type="button" onclick="selectQuickUnit('m2')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">m2</button>
+                            <button type="button" onclick="selectQuickUnit('Viên')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Viên</button>
+                            <button type="button" onclick="selectQuickUnit('Kg')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Kg</button>
+                            <button type="button" onclick="selectQuickUnit('Tấn')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Tấn</button>
+                            <button type="button" onclick="selectQuickUnit('Cuộn')" class="unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">Cuộn</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Tên vật tư *</label>
+                    <input
+                        type="text"
+                        id="inboundNameInput"
+                        list="materialSuggestions"
+                        required
+                        oninput="onMaterialNameInput()"
+                        placeholder="Ví dụ: Xi măng PCB40, Thép D16, Cát vàng..."
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-bold text-base focus:outline-none"
+                    >
+                    <datalist id="materialSuggestions"></datalist>
+                    <div id="materialTotalHint" class="hidden mt-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-50 text-emerald-900 border border-emerald-200"></div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Số lượng nhập *</label>
+                    <input
+                        type="number"
+                        inputmode="decimal"
+                        id="inboundQtyInput"
+                        step="any"
+                        min="0.0001"
+                        required
+                        placeholder="Nhập số lượng..."
+                        class="num-mono w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-black text-xl focus:outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Biển số xe / Nhà cung cấp</label>
+                    <input
+                        type="text"
+                        id="inboundPartyInput"
+                        placeholder="Ví dụ: Xe 29H-512.40 • NCC Đức Phát"
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-bold text-base focus:outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-slate-800 mb-1.5">Ghi chú / Hạng mục</label>
+                    <input
+                        type="text"
+                        id="inboundNoteInput"
+                        placeholder="Ví dụ: Nhập đợt 1 đổ bê tông móng..."
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-700 font-semibold text-base focus:outline-none"
+                    >
+                </div>
+
+                <div class="pt-2 flex items-center gap-3 pb-2">
+                    <button
+                        type="button"
+                        onclick="closeInboundModal()"
+                        class="flex-1 py-3.5 px-4 rounded-2xl font-extrabold text-base sm:text-lg bg-slate-200 hover:bg-slate-300 text-slate-900 cursor-pointer"
+                    >
+                        Hủy
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn-press flex-2 py-3.5 px-5 rounded-2xl font-black text-base sm:text-lg bg-emerald-700 hover:bg-emerald-600 text-white shadow-lg cursor-pointer"
+                    >
+                        LƯU PHIẾU NHẬP
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL SAO LƯU / KHÔI PHỤC DỮ LIỆU EXCEL (.XLSX)                     -->
+    <!-- ===================================================================== -->
+    <div id="dataModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border-2 border-slate-300 overflow-hidden">
+            <div class="bg-slate-950 text-white px-5 py-4 flex items-center justify-between">
+                <h2 class="text-lg sm:text-xl font-black flex items-center gap-2">
+                    <i data-lucide="database" class="w-6 h-6 text-amber-400"></i>
+                    <span>SAO LƯU & KHÔI PHỤC (.XLSX)</span>
+                </h2>
+                <button type="button" onclick="closeDataModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <p class="text-slate-700 text-sm sm:text-base font-medium bg-amber-50 border-2 border-amber-300 p-3.5 rounded-2xl">
+                    Tải file sao lưu định dạng <strong>Excel (.xlsx)</strong> để vừa lưu trữ an toàn, vừa có thể mở xem trực tiếp hoặc khôi phục lại toàn bộ dữ liệu nhập kho sang điện thoại/máy tính khác.
+                </p>
+                <button
+                    type="button"
+                    onclick="exportBackupExcel()"
+                    class="btn-press w-full py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-emerald-700 hover:bg-emerald-600 text-white flex items-center justify-center gap-2.5 shadow cursor-pointer"
+                >
+                    <i data-lucide="file-spreadsheet" class="w-6 h-6 text-amber-300"></i>
+                    <span>Tải file sao lưu Excel (.XLSX)</span>
+                </button>
+                <label class="btn-press w-full py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-blue-50 hover:bg-blue-100 text-blue-950 border-2 border-blue-400 flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i data-lucide="upload" class="w-6 h-6"></i>
+                    <span>Khôi phục từ file Excel (.XLSX)</span>
+                    <input type="file" id="importBackupFile" accept=".xlsx,.xls,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" onchange="importBackupFile(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL GỬI FILE EXCEL QUA ZALO                                         -->
+    <!-- ===================================================================== -->
+    <div id="zaloShareModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border-2 border-slate-300 overflow-hidden my-auto">
+            <div class="bg-sky-600 text-white px-5 py-4 flex items-center justify-between">
+                <h2 class="text-lg sm:text-2xl font-black flex items-center gap-2">
+                    <i data-lucide="send" class="w-6 h-6"></i>
+                    <span>GỬI BÁO CÁO NHẬP QUA ZALO</span>
+                </h2>
+                <button type="button" onclick="closeZaloShareModal()" class="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white cursor-pointer">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-xs sm:text-sm text-sky-950 font-semibold space-y-1">
+                    <div class="font-black text-sky-800">Cách gửi file Excel (.XLSX) nhanh lên Zalo:</div>
+                    <p>1. Bấm <strong>Gửi / Tải file .XLSX</strong> (trên điện thoại sẽ mở bảng chia sẻ trực tiếp sang Zalo).</p>
+                    <p>2. Hoặc bấm <strong>Sao chép tóm tắt</strong> rồi mở <strong>Zalo</strong>, dán nội dung và đính kèm file Excel.</p>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-sm font-extrabold text-slate-800">Nội dung tóm tắt gửi Zalo</label>
+                        <button
+                            type="button"
+                            onclick="copyZaloSummaryText()"
+                            class="py-1.5 px-3 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-amber-300 flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Sao chép tóm tắt</span>
+                        </button>
+                    </div>
+                    <textarea
+                        id="zaloSummaryTextarea"
+                        rows="5"
+                        readonly
+                        class="w-full p-3.5 rounded-2xl border-2 border-slate-300 bg-slate-50 text-slate-900 font-semibold text-sm leading-relaxed focus:outline-none"
+                    ></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button
+                        type="button"
+                        onclick="shareOrDownloadExcelForZalo()"
+                        class="btn-press py-3.5 px-4 rounded-2xl font-black text-base bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-2 shadow cursor-pointer"
+                    >
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                        <span>Gửi / Tải file .XLSX</span>
+                    </button>
+                    <a
+                        href="https://chat.zalo.me"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-press py-3.5 px-4 rounded-2xl font-black text-base bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center gap-2 shadow text-center"
+                    >
+                        <i data-lucide="external-link" class="w-5 h-5"></i>
+                        <span>Mở Zalo</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL XÁC NHẬN (HỖ TRỢ XÁC NHẬN 2 BƯỚC XÓA TOÀN BỘ & XÓA 1 DÒNG)       -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border-2 border-slate-300 p-6 text-center space-y-5">
+            <div class="w-16 h-16 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-octagon" class="w-9 h-9"></i>
+            </div>
+            <div class="space-y-2">
+                <span id="confirmStepBadge" class="hidden inline-block px-3 py-1 rounded-full text-xs font-black uppercase bg-red-600 text-white">
+                    Bước 1 / 2
+                </span>
+                <h3 id="confirmTitle" class="text-xl sm:text-2xl font-black text-slate-950">Xác nhận thao tác</h3>
+                <p id="confirmDesc" class="text-slate-700 text-sm sm:text-base font-medium leading-relaxed"></p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button
+                    type="button"
+                    onclick="closeConfirmModal()"
+                    class="flex-1 py-3.5 px-4 rounded-2xl font-extrabold text-base sm:text-lg bg-slate-200 hover:bg-slate-300 text-slate-900 cursor-pointer"
+                >
+                    Hủy bỏ
+                </button>
+                <button
+                    type="button"
+                    id="confirmProceedBtn"
+                    class="flex-1 py-3.5 px-4 rounded-2xl font-extrabold text-base sm:text-lg bg-red-600 hover:bg-red-500 text-white shadow cursor-pointer"
+                >
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastHost" class="fixed top-20 sm:top-auto sm:bottom-5 right-3.5 left-3.5 sm:left-auto sm:w-96 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <script>
+        // =====================================================================
+        // APPLICATION STATE & STORAGE KEYS (CHỈ NHẬP KHO VẬT TƯ)
+        // =====================================================================
+        const STORAGE_KEY = 'construction_inbound_only_v1';
+        const DEFAULT_SITE_NAME = 'CÔNG TRƯỜNG XÂY DỰNG DÂN DỤNG & CÔNG NGHIỆP';
+
+        const state = {
+            siteName: DEFAULT_SITE_NAME,
+            receipts: [],
+            activeTab: 'LOG'
+        };
+
+        function generateUID() {
+            return 'PN-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const tzOffset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - tzOffset).toISOString().slice(0, 10);
+        }
+
+        function formatDateVN(isoStr) {
+            if (!isoStr) return '';
+            const parts = String(isoStr).split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return isoStr;
+        }
+
+        function getFormattedDateTimeVN() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm}/${yyyy} lúc ${hh}:${min}`;
+        }
+
+        function formatNumberVN(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+        }
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    if (typeof parsed.siteName === 'string' && parsed.siteName.trim()) {
+                        state.siteName = parsed.siteName.trim();
+                    }
+                    if (Array.isArray(parsed.receipts)) {
+                        state.receipts = parsed.receipts;
+                    } else if (Array.isArray(parsed.transactions)) {
+                        state.receipts = parsed.transactions.filter(t => !t.type || t.type === 'IN');
+                    }
+                }
+            } catch (err) {
+                console.error('Lỗi đọc localStorage:', err);
+            }
+        }
+
+        function saveToStorage(toastMsg = '') {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    siteName: state.siteName,
+                    receipts: state.receipts
+                }));
+                if (toastMsg) {
+                    showToast(toastMsg, 'success');
+                }
+            } catch (err) {
+                console.error('Lỗi lưu localStorage:', err);
+                showToast('Không thể lưu dữ liệu vào trình duyệt!', 'error');
+            }
+        }
+
+        function saveSiteName() {
+            const el = document.getElementById('siteNameEditable');
+            const cleaned = el.textContent.trim().replace(/\s+/g, ' ');
+            state.siteName = cleaned || DEFAULT_SITE_NAME;
+            el.textContent = state.siteName;
+            saveToStorage('Đã cập nhật tên công trường');
+        }
+
+        // =====================================================================
+        // COMPUTE INBOUND SUMMARY BY MATERIAL & UNIT
+        // =====================================================================
+        function computeInboundSummary(listSource = state.receipts) {
+            const map = new Map();
+
+            listSource.forEach(item => {
+                const normName = String(item.name || '').trim();
+                const normUnit = String(item.unit || '').trim() || 'Cái';
+                if (!normName) return;
+
+                const key = `${normName.toLowerCase()}__${normUnit.toLowerCase()}`;
+                if (!map.has(key)) {
+                    map.set(key, {
+                        key,
+                        name: normName,
+                        unit: normUnit,
+                        count: 0,
+                        totalQty: 0
+                    });
+                }
+
+                const entry = map.get(key);
+                entry.count += 1;
+                entry.totalQty = Number((entry.totalQty + (Number(item.quantity) || 0)).toFixed(4));
+            });
+
+            return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+        }
+
+        function computeTotalsByUnit(listSource = state.receipts) {
+            const unitMap = new Map();
+            listSource.forEach(item => {
+                const unit = String(item.unit || '').trim() || 'Cái';
+                const qty = Number(item.quantity) || 0;
+                unitMap.set(unit, Number(((unitMap.get(unit) || 0) + qty).toFixed(4)));
+            });
+            return Array.from(unitMap.entries());
+        }
+
+        function getFilteredReceipts() {
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const monthVal = (document.getElementById('monthFilterInput').value || '').trim();
+
+            return [...state.receipts]
+                .sort((a, b) => {
+                    if (b.date !== a.date) return String(b.date).localeCompare(String(a.date));
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                })
+                .filter(item => {
+                    const matchMonth = !monthVal || String(item.date || '').startsWith(monthVal);
+                    const matchQuery = !query
+                        || String(item.name || '').toLowerCase().includes(query)
+                        || String(item.unit || '').toLowerCase().includes(query)
+                        || String(item.party || '').toLowerCase().includes(query)
+                        || String(item.note || '').toLowerCase().includes(query);
+                    return matchMonth && matchQuery;
+                });
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('monthFilterInput').value = '';
+            renderAll();
+        }
+
+        // =====================================================================
+        // RENDERING UI (MOBILE CARDS + DESKTOP TABLES)
+        // =====================================================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            const logBtn = document.getElementById('tabLogBtn');
+            const summaryBtn = document.getElementById('tabSummaryBtn');
+            const logView = document.getElementById('logView');
+            const summaryView = document.getElementById('summaryView');
+
+            if (tab === 'LOG') {
+                logBtn.className = 'py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base bg-emerald-500 text-slate-950 shadow cursor-pointer transition';
+                summaryBtn.className = 'py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base text-slate-300 hover:text-white cursor-pointer transition';
+                logView.classList.remove('hidden');
+                summaryView.classList.add('hidden');
+            } else {
+                summaryBtn.className = 'py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base bg-emerald-500 text-slate-950 shadow cursor-pointer transition';
+                logBtn.className = 'py-2.5 px-3 sm:px-5 rounded-xl font-extrabold text-xs sm:text-base text-slate-300 hover:text-white cursor-pointer transition';
+                summaryView.classList.remove('hidden');
+                logView.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function renderAll() {
+            const filteredReceipts = getFilteredReceipts();
+            const summaryAll = computeInboundSummary(state.receipts);
+            const unitTotals = computeTotalsByUnit(filteredReceipts);
+
+            document.getElementById('kpiInCount').textContent = formatNumberVN(filteredReceipts.length);
+            document.getElementById('kpiDistinctItems').textContent = formatNumberVN(summaryAll.length);
+
+            const unitBox = document.getElementById('kpiUnitTotals');
+            if (unitTotals.length === 0) {
+                unitBox.textContent = 'Chưa có dữ liệu';
+            } else {
+                unitBox.innerHTML = unitTotals
+                    .slice(0, 6)
+                    .map(([u, q]) => `<span class="inline-block bg-blue-50 text-blue-950 px-2.5 py-0.5 rounded-lg mr-1.5 mb-1 num-mono">${formatNumberVN(q)} ${escapeHTML(u)}</span>`)
+                    .join('');
+            }
+
+            // Cập nhật datalist gợi ý tên vật tư
+            const datalist = document.getElementById('materialSuggestions');
+            datalist.innerHTML = summaryAll
+                .map(item => `<option value="${escapeHTML(item.name)}">ĐVT: ${escapeHTML(item.unit)} | Đã nhập: ${formatNumberVN(item.totalQty)}</option>`)
+                .join('');
+
+            const emptyBox = document.getElementById('emptyStateBox');
+
+            if (state.activeTab === 'LOG') {
+                const tbody = document.getElementById('logTableBody');
+                const mobileCards = document.getElementById('mobileLogCards');
+
+                if (filteredReceipts.length === 0) {
+                    tbody.innerHTML = '';
+                    mobileCards.innerHTML = '';
+                    emptyBox.classList.remove('hidden');
+                } else {
+                    emptyBox.classList.add('hidden');
+
+                    mobileCards.innerHTML = filteredReceipts.map((item, idx) => `
+                        <div class="p-4 space-y-2 bg-white active:bg-slate-50">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 num-mono">#${idx + 1}</span>
+                                        <span class="num-mono">${formatDateVN(item.date)}</span>
+                                    </div>
+                                    <h4 class="text-base font-black text-slate-950 mt-1 leading-snug">${escapeHTML(item.name)}</h4>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="num-mono text-lg font-black text-emerald-700">+${formatNumberVN(item.quantity)}</div>
+                                    <div class="text-xs font-extrabold text-slate-600">${escapeHTML(item.unit)}</div>
+                                </div>
+                            </div>
+                            ${(item.party || item.note) ? `
+                                <div class="pt-1 text-xs font-semibold text-slate-600 space-y-0.5">
+                                    ${item.party ? `<div class="flex items-center gap-1.5"><i data-lucide="truck" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${escapeHTML(item.party)}</span></div>` : ''}
+                                    ${item.note ? `<div class="flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span>${escapeHTML(item.note)}</span></div>` : ''}
+                                </div>
+                            ` : ''}
+                            <div class="pt-1 flex justify-end">
+                                <button
+                                    type="button"
+                                    onclick="confirmDeleteSingleReceipt('${escapeHTML(item.id)}')"
+                                    class="py-1.5 px-3 rounded-xl bg-red-50 active:bg-red-100 text-red-600 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Xóa phiếu</span>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    tbody.innerHTML = filteredReceipts.map((item, idx) => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3.5 px-4 text-center text-slate-500 num-mono">${idx + 1}</td>
+                            <td class="py-3.5 px-4 text-center num-mono text-slate-700 whitespace-nowrap">${formatDateVN(item.date)}</td>
+                            <td class="py-3.5 px-4 font-extrabold text-slate-950">${escapeHTML(item.name)}</td>
+                            <td class="py-3.5 px-3 text-center text-slate-700">${escapeHTML(item.unit)}</td>
+                            <td class="py-3.5 px-4 text-right num-mono font-black text-lg text-emerald-700">+${formatNumberVN(item.quantity)}</td>
+                            <td class="py-3.5 px-4 text-slate-700">${escapeHTML(item.party || '—')}</td>
+                            <td class="py-3.5 px-4 text-slate-600 text-sm">${escapeHTML(item.note || '—')}</td>
+                            <td class="py-3.5 px-3 text-center">
+                                <button
+                                    type="button"
+                                    onclick="confirmDeleteSingleReceipt('${escapeHTML(item.id)}')"
+                                    class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                                    title="Xóa phiếu này"
+                                >
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } else {
+                const summaryFiltered = computeInboundSummary(filteredReceipts);
+                const tbody = document.getElementById('summaryTableBody');
+                const mobileSummary = document.getElementById('mobileSummaryCards');
+
+                if (summaryFiltered.length === 0) {
+                    tbody.innerHTML = '';
+                    mobileSummary.innerHTML = '';
+                    emptyBox.classList.remove('hidden');
+                } else {
+                    emptyBox.classList.add('hidden');
+
+                    mobileSummary.innerHTML = summaryFiltered.map((item, idx) => `
+                        <div class="p-4 flex items-center justify-between gap-3 bg-white">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-500 num-mono">#${idx + 1} • ${formatNumberVN(item.count)} phiếu nhập</div>
+                                <div class="text-base font-black text-slate-950 mt-0.5 leading-snug">${escapeHTML(item.name)}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="num-mono text-lg font-black text-emerald-700">${formatNumberVN(item.totalQty)}</div>
+                                <div class="text-xs font-extrabold text-slate-600">${escapeHTML(item.unit)}</div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    tbody.innerHTML = summaryFiltered.map((item, idx) => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3.5 px-4 text-center text-slate-500 num-mono">${idx + 1}</td>
+                            <td class="py-3.5 px-4 font-extrabold text-slate-950">${escapeHTML(item.name)}</td>
+                            <td class="py-3.5 px-3 text-center text-slate-700">${escapeHTML(item.unit)}</td>
+                            <td class="py-3.5 px-4 text-center num-mono text-slate-700">${formatNumberVN(item.count)} phiếu</td>
+                            <td class="py-3.5 px-4 text-right num-mono font-black text-lg text-emerald-700">${formatNumberVN(item.totalQty)}</td>
+                        </tr>
+                    `).join('');
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // INBOUND MODAL (LẬP PHIẾU NHẬP VẬT TƯ)
+        // =====================================================================
+        function openInboundModal() {
+            document.getElementById('inboundDateInput').value = getTodayISO();
+            document.getElementById('inboundNameInput').value = '';
+            document.getElementById('inboundUnitInput').value = '';
+            highlightSelectedUnitChip('');
+            document.getElementById('inboundQtyInput').value = '';
+            document.getElementById('inboundPartyInput').value = '';
+            document.getElementById('inboundNoteInput').value = '';
+            document.getElementById('materialTotalHint').classList.add('hidden');
+
+            const modal = document.getElementById('inboundModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('inboundNameInput').focus(), 100);
+        }
+
+        function closeInboundModal() {
+            const modal = document.getElementById('inboundModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectQuickUnit(unit) {
+            const unitInput = document.getElementById('inboundUnitInput');
+            unitInput.value = unit;
+            highlightSelectedUnitChip(unit);
+        }
+
+        function highlightSelectedUnitChip(unit) {
+            const target = String(unit || '').trim().toLowerCase();
+            document.querySelectorAll('#quickUnitChips .unit-chip').forEach(btn => {
+                const chipVal = btn.textContent.trim().toLowerCase();
+                if (target && chipVal === target) {
+                    btn.className = 'unit-chip px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-amber-300 border border-slate-900 cursor-pointer';
+                } else {
+                    btn.className = 'unit-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer';
+                }
+            });
+        }
+
+        function onMaterialNameInput() {
+            const nameVal = document.getElementById('inboundNameInput').value.trim().toLowerCase();
+            const hintEl = document.getElementById('materialTotalHint');
+            if (!nameVal) {
+                hintEl.classList.add('hidden');
+                return;
+            }
+            const summary = computeInboundSummary(state.receipts);
+            const found = summary.find(s => s.name.toLowerCase() === nameVal);
+            if (found) {
+                if (!document.getElementById('inboundUnitInput').value.trim()) {
+                    document.getElementById('inboundUnitInput').value = found.unit;
+                    highlightSelectedUnitChip(found.unit);
+                }
+                hintEl.classList.remove('hidden');
+                hintEl.textContent = `Đã nhập lũy kế "${found.name}": ${formatNumberVN(found.totalQty)} ${found.unit} (${found.count} phiếu)`;
+            } else {
+                hintEl.classList.add('hidden');
+            }
+        }
+
+        function handleInboundSubmit(event) {
+            event.preventDefault();
+            const date = document.getElementById('inboundDateInput').value || getTodayISO();
+            const name = document.getElementById('inboundNameInput').value.trim();
+            const unit = document.getElementById('inboundUnitInput').value.trim();
+            const quantity = parseFloat(document.getElementById('inboundQtyInput').value);
+            const party = document.getElementById('inboundPartyInput').value.trim();
+            const note = document.getElementById('inboundNoteInput').value.trim();
+
+            if (!name || !unit || Number.isNaN(quantity) || quantity <= 0) {
+                showToast('Vui lòng nhập đầy đủ tên vật tư, ĐVT và số lượng hợp lệ!', 'error');
+                return;
+            }
+
+            state.receipts.push({
+                id: generateUID(),
+                date,
+                name,
+                unit,
+                quantity,
+                party,
+                note,
+                createdAt: Date.now()
+            });
+
+            saveToStorage(`Đã lưu phiếu nhập ${formatNumberVN(quantity)} ${unit} ${name}`);
+            closeInboundModal();
+            renderAll();
+        }
+
+        // =====================================================================
+        // CONFIRMATION MODAL (XÓA 1 PHIẾU & XÁC NHẬN 2 BƯỚC XÓA TOÀN BỘ)
+        // =====================================================================
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteSingleReceipt(id) {
+            const item = state.receipts.find(r => r.id === id);
+            if (!item) return;
+
+            document.getElementById('confirmStepBadge').classList.add('hidden');
+            document.getElementById('confirmTitle').textContent = 'Xóa phiếu nhập này?';
+            document.getElementById('confirmDesc').textContent = `Bạn có chắc muốn xóa phiếu nhập "${item.name}" (${formatNumberVN(item.quantity)} ${item.unit}) ngày ${formatDateVN(item.date)}?`;
+
+            const proceedBtn = document.getElementById('confirmProceedBtn');
+            proceedBtn.textContent = 'Xóa phiếu';
+            proceedBtn.onclick = function() {
+                state.receipts = state.receipts.filter(r => r.id !== id);
+                saveToStorage('Đã xóa phiếu nhập');
+                closeConfirmModal();
+                renderAll();
+            };
+
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function confirmClearAllStep1() {
+            const badge = document.getElementById('confirmStepBadge');
+            badge.textContent = 'Bước 1 / 2';
+            badge.classList.remove('hidden');
+
+            document.getElementById('confirmTitle').textContent = 'Xóa toàn bộ sổ nhập?';
+            document.getElementById('confirmDesc').textContent = 'Thao tác này sẽ xóa sạch tất cả phiếu nhập vật tư và bảng tổng hợp hiện tại.';
+
+            const proceedBtn = document.getElementById('confirmProceedBtn');
+            proceedBtn.textContent = 'Tiếp tục';
+            proceedBtn.onclick = confirmClearAllStep2;
+
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function confirmClearAllStep2() {
+            const badge = document.getElementById('confirmStepBadge');
+            badge.textContent = 'Bước 2 / 2 • Xác nhận cuối';
+            badge.classList.remove('hidden');
+
+            document.getElementById('confirmTitle').textContent = 'Chắc chắn xóa vĩnh viễn?';
+            document.getElementById('confirmDesc').textContent = 'Dữ liệu không thể khôi phục nếu bạn chưa tải file sao lưu Excel (.xlsx).';
+
+            const proceedBtn = document.getElementById('confirmProceedBtn');
+            proceedBtn.textContent = 'XÓA SẠCH NGAY';
+            proceedBtn.onclick = function() {
+                state.receipts = [];
+                saveToStorage('Đã xóa toàn bộ dữ liệu nhập kho');
+                closeConfirmModal();
+                renderAll();
+            };
+        }
+
+        // =====================================================================
+        // STYLED EXCEL REPORT EXPORT (.XLSX) - CHUYÊN NHẬP KHO
+        // =====================================================================
+        function buildStyledWorksheet({
+            bannerTitle,
+            siteNameText,
+            exportedAtText,
+            filterText,
+            headers,
+            dataRows,
+            summaryRows = [],
+            colAlignments = [],
+            numericCols = [],
+            minColWidths = [],
+            includeSignatures = false,
+            styleRowHook = null
+        }) {
+            const colCount = headers.length;
+            const lastColIdx = colCount - 1;
+            const thinBorder = {
+                top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+            };
+
+            const aoa = [];
+            const merges = [];
+
+            aoa.push([bannerTitle, ...Array(lastColIdx).fill('')]);
+            merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } });
+
+            aoa.push([`CÔNG TRƯỜNG: ${siteNameText}`, ...Array(lastColIdx).fill('')]);
+            merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } });
+
+            aoa.push([`Ngày xuất báo cáo: ${exportedAtText}  |  ${filterText}`, ...Array(lastColIdx).fill('')]);
+            merges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: lastColIdx } });
+
+            aoa.push(Array(colCount).fill(''));
+
+            const headerRowIdx = 4;
+            aoa.push([...headers]);
+
+            const dataStartIdx = 5;
+            dataRows.forEach(item => {
+                aoa.push([...item.values]);
+            });
+
+            const summaryStartIdx = dataStartIdx + dataRows.length;
+            summaryRows.forEach(sRow => {
+                aoa.push([...sRow]);
+            });
+
+            let sigStartIdx = -1;
+            if (includeSignatures) {
+                aoa.push(Array(colCount).fill(''));
+                sigStartIdx = aoa.length;
+                const leftMid = Math.max(1, Math.floor(colCount / 2) - 1);
+                const rightStart = leftMid + 1;
+
+                const dateRow = Array(colCount).fill('');
+                dateRow[rightStart] = `Ngày ${new Date().getDate()} tháng ${new Date().getMonth() + 1} năm ${new Date().getFullYear()}`;
+                aoa.push(dateRow);
+                merges.push({ s: { r: sigStartIdx, c: rightStart }, e: { r: sigStartIdx, c: lastColIdx } });
+
+                const roleRow = Array(colCount).fill('');
+                roleRow[0] = 'THỦ KHO / NGƯỜI LẬP BIỂU';
+                roleRow[rightStart] = 'CHỈ HUY TRƯỞNG CÔNG TRƯỜNG';
+                aoa.push(roleRow);
+                merges.push({ s: { r: sigStartIdx + 1, c: 0 }, e: { r: sigStartIdx + 1, c: leftMid } });
+                merges.push({ s: { r: sigStartIdx + 1, c: rightStart }, e: { r: sigStartIdx + 1, c: lastColIdx } });
+
+                const noteRow = Array(colCount).fill('');
+                noteRow[0] = '(Ký, ghi rõ họ tên)';
+                noteRow[rightStart] = '(Ký, đóng dấu xác nhận)';
+                aoa.push(noteRow);
+                merges.push({ s: { r: sigStartIdx + 2, c: 0 }, e: { r: sigStartIdx + 2, c: leftMid } });
+                merges.push({ s: { r: sigStartIdx + 2, c: rightStart }, e: { r: sigStartIdx + 2, c: lastColIdx } });
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = merges;
+
+            for (let c = 0; c < colCount; c++) {
+                const r0Ref = XLSX.utils.encode_cell({ r: 0, c });
+                ws[r0Ref].s = {
+                    font: { name: 'Arial', sz: 15, bold: true, color: { rgb: 'FFFFFF' } },
+                    fill: { fgColor: { rgb: '1E3A8A' } },
+                    alignment: { horizontal: 'center', vertical: 'center' }
+                };
+
+                const r1Ref = XLSX.utils.encode_cell({ r: 1, c });
+                ws[r1Ref].s = {
+                    font: { name: 'Arial', sz: 11, bold: true, color: { rgb: '0F172A' } },
+                    fill: { fgColor: { rgb: 'DBEAFE' } },
+                    alignment: { horizontal: 'center', vertical: 'center' }
+                };
+
+                const r2Ref = XLSX.utils.encode_cell({ r: 2, c });
+                ws[r2Ref].s = {
+                    font: { name: 'Arial', sz: 10, italic: true, color: { rgb: '334155' } },
+                    fill: { fgColor: { rgb: 'F1F5F9' } },
+                    alignment: { horizontal: 'center', vertical: 'center' }
+                };
+
+                const hRef = XLSX.utils.encode_cell({ r: headerRowIdx, c });
+                ws[hRef].s = {
+                    font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+                    fill: { fgColor: { rgb: '0F172A' } },
+                    border: thinBorder,
+                    alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+                };
+            }
+
+            dataRows.forEach((item, rIdx) => {
+                const excelRow = dataStartIdx + rIdx;
+                const zebraFill = rIdx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+
+                for (let c = 0; c < colCount; c++) {
+                    const ref = XLSX.utils.encode_cell({ r: excelRow, c });
+                    if (!ws[ref]) continue;
+
+                    const isNum = numericCols.includes(c);
+                    const cellStyle = {
+                        font: { name: 'Arial', sz: 10, bold: false, color: { rgb: '0F172A' } },
+                        fill: { fgColor: { rgb: zebraFill } },
+                        border: thinBorder,
+                        alignment: {
+                            horizontal: colAlignments[c] || (isNum ? 'right' : 'left'),
+                            vertical: 'center',
+                            wrapText: true
+                        }
+                    };
+
+                    if (isNum) {
+                        ws[ref].z = '#,##0.##';
+                    }
+
+                    if (typeof styleRowHook === 'function') {
+                        styleRowHook(cellStyle, item.meta || {}, c);
+                    }
+
+                    ws[ref].s = cellStyle;
+                }
+            });
+
+            summaryRows.forEach((_, sIdx) => {
+                const excelRow = summaryStartIdx + sIdx;
+                for (let c = 0; c < colCount; c++) {
+                    const ref = XLSX.utils.encode_cell({ r: excelRow, c });
+                    if (!ws[ref]) continue;
+                    const isNum = numericCols.includes(c);
+                    ws[ref].s = {
+                        font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '0F172A' } },
+                        fill: { fgColor: { rgb: 'E2E8F0' } },
+                        border: {
+                            top: { style: 'medium', color: { rgb: '334155' } },
+                            bottom: { style: 'double', color: { rgb: '0F172A' } },
+                            left: thinBorder.left,
+                            right: thinBorder.right
+                        },
+                        alignment: {
+                            horizontal: colAlignments[c] || (isNum ? 'right' : 'left'),
+                            vertical: 'center'
+                        }
+                    };
+                    if (isNum) {
+                        ws[ref].z = '#,##0.##';
+                    }
+                }
+            });
+
+            if (includeSignatures && sigStartIdx !== -1) {
+                for (let r = sigStartIdx; r <= sigStartIdx + 2; r++) {
+                    for (let c = 0; c < colCount; c++) {
+                        const ref = XLSX.utils.encode_cell({ r, c });
+                        if (!ws[ref]) continue;
+                        ws[ref].s = {
+                            font: {
+                                name: 'Arial',
+                                sz: 10,
+                                bold: r === sigStartIdx + 1,
+                                italic: r !== sigStartIdx + 1,
+                                color: { rgb: '0F172A' }
+                            },
+                            alignment: { horizontal: 'center', vertical: 'center' }
+                        };
+                    }
+                }
+            }
+
+            ws['!rows'] = [
+                { hpt: 30 },
+                { hpt: 22 },
+                { hpt: 20 },
+                { hpt: 10 },
+                { hpt: 26 }
+            ];
+
+            ws['!cols'] = headers.map((h, c) => {
+                let maxLen = Math.max(h.length + 4, minColWidths[c] || 12);
+                dataRows.forEach(item => {
+                    const valLen = String(item.values[c] ?? '').length + 3;
+                    if (valLen > maxLen && valLen < 50) maxLen = valLen;
+                });
+                return { wch: maxLen };
+            });
+
+            ws['!pageSetup'] = {
+                orientation: 'landscape',
+                paperSize: 9,
+                fitToWidth: 1,
+                fitToHeight: 0
+            };
+
+            return ws;
+        }
+
+        function buildStyledReportWorkbook() {
+            const wb = XLSX.utils.book_new();
+            const exportedAtText = getFormattedDateTimeVN();
+            const filteredReceipts = getFilteredReceipts();
+            const summary = computeInboundSummary(filteredReceipts);
+
+            const sortedAsc = [...filteredReceipts].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            const logDataRows = sortedAsc.map((item, idx) => ({
+                values: [
+                    idx + 1,
+                    formatDateVN(item.date),
+                    item.name,
+                    item.unit,
+                    Number(item.quantity) || 0,
+                    item.party || '',
+                    item.note || ''
+                ],
+                meta: {}
+            }));
+
+            const wsLog = buildStyledWorksheet({
+                bannerTitle: 'NHẬT KÝ NHẬP VẬT TƯ CÔNG TRƯỜNG',
+                siteNameText: state.siteName,
+                exportedAtText,
+                filterText: `Tổng số phiếu nhập: ${sortedAsc.length} phiếu`,
+                headers: ['STT', 'Ngày Nhập', 'Tên Vật Tư', 'ĐVT', 'Số Lượng Nhập', 'Biển Số Xe / Nhà Cung Cấp', 'Ghi Chú'],
+                dataRows: logDataRows,
+                summaryRows: [],
+                colAlignments: ['center', 'center', 'left', 'center', 'right', 'left', 'left'],
+                numericCols: [4],
+                minColWidths: [7, 15, 36, 10, 16, 28, 28],
+                includeSignatures: true,
+                styleRowHook: (cellStyle, _meta, cIdx) => {
+                    if (cIdx === 2) cellStyle.font.bold = true;
+                    if (cIdx === 4) {
+                        cellStyle.font.bold = true;
+                        cellStyle.fill = { fgColor: { rgb: 'DCFCE7' } };
+                        cellStyle.font.color = { rgb: '15803D' };
+                    }
+                }
+            });
+            XLSX.utils.book_append_sheet(wb, wsLog, 'Nhat_Ky_Nhap_Kho');
+
+            const summaryDataRows = summary.map((item, idx) => ({
+                values: [
+                    idx + 1,
+                    item.name,
+                    item.unit,
+                    Number(item.count) || 0,
+                    Number(item.totalQty) || 0
+                ],
+                meta: {}
+            }));
+
+            const wsSummary = buildStyledWorksheet({
+                bannerTitle: 'BẢNG TỔNG HỢP VẬT TƯ ĐÃ NHẬP CÔNG TRƯỜNG',
+                siteNameText: state.siteName,
+                exportedAtText,
+                filterText: `Tổng số loại vật tư: ${summary.length} mặt hàng`,
+                headers: ['STT', 'Tên Vật Tư', 'ĐVT', 'Số Lần Nhập', 'Tổng Số Lượng Nhập'],
+                dataRows: summaryDataRows,
+                summaryRows: [],
+                colAlignments: ['center', 'left', 'center', 'center', 'right'],
+                numericCols: [3, 4],
+                minColWidths: [7, 38, 12, 16, 20],
+                includeSignatures: true,
+                styleRowHook: (cellStyle, _meta, cIdx) => {
+                    if (cIdx === 1) cellStyle.font.bold = true;
+                    if (cIdx === 4) {
+                        cellStyle.font.bold = true;
+                        cellStyle.fill = { fgColor: { rgb: 'EFF6FF' } };
+                        cellStyle.font.color = { rgb: '1E3A8A' };
+                    }
+                }
+            });
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Tong_Hop_Nhap');
+
+            return wb;
+        }
+
+        function exportStyledExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Thư viện Excel chưa tải xong, vui lòng thử lại!', 'error');
+                return;
+            }
+
+            try {
+                const wb = buildStyledReportWorkbook();
+                XLSX.writeFile(wb, `BaoCao_NhapVatTu_${getTodayISO()}.xlsx`, { bookType: 'xlsx' });
+                showToast('Đã xuất báo cáo nhập kho Excel (.XLSX) thành công!', 'success');
+            } catch (err) {
+                console.error('Lỗi xuất Excel:', err);
+                showToast('Có lỗi khi tạo file báo cáo Excel!', 'error');
+            }
+        }
+
+        // =====================================================================
+        // GỬI BÁO CÁO NHẬP KHO QUA ZALO
+        // =====================================================================
+        function generateZaloSummaryText() {
+            const filteredReceipts = getFilteredReceipts();
+            const unitTotals = computeTotalsByUnit(filteredReceipts);
+            const summary = computeInboundSummary(filteredReceipts);
+
+            const lines = [
+                `BÁO CÁO NHẬP VẬT TƯ - ${state.siteName}`,
+                `Thời gian: ${getFormattedDateTimeVN()}`,
+                `- Số phiếu nhập: ${filteredReceipts.length} phiếu | Loại vật tư: ${summary.length}`
+            ];
+
+            if (unitTotals.length > 0) {
+                const unitStr = unitTotals.map(([u, q]) => `${formatNumberVN(q)} ${u}`).join(', ');
+                lines.push(`- Tổng khối lượng nhập: ${unitStr}`);
+            }
+
+            lines.push(`(File báo cáo Excel .XLSX đính kèm)`);
+            return lines.join('\n');
+        }
+
+        function openZaloShareModal() {
+            document.getElementById('zaloSummaryTextarea').value = generateZaloSummaryText();
+            const modal = document.getElementById('zaloShareModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeZaloShareModal() {
+            const modal = document.getElementById('zaloShareModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function copyZaloSummaryText() {
+            const textarea = document.getElementById('zaloSummaryTextarea');
+            const text = textarea.value;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    textarea.select();
+                    textarea.setSelectionRange(0, text.length);
+                    document.execCommand('copy');
+                }
+                showToast('Đã sao chép nội dung tóm tắt để dán lên Zalo!', 'success');
+            } catch (err) {
+                console.error('Lỗi sao chép:', err);
+                showToast('Không thể sao chép tự động, hãy bôi đen và copy thủ công.', 'error');
+            }
+        }
+
+        async function shareOrDownloadExcelForZalo() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Thư viện Excel chưa tải xong, vui lòng thử lại!', 'error');
+                return;
+            }
+
+            try {
+                const wb = buildStyledReportWorkbook();
+                const fileName = `BaoCao_NhapVatTu_${getTodayISO()}.xlsx`;
+                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([wbOut], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+                const file = new File([blob], fileName, {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] }) && typeof navigator.share === 'function') {
+                    await navigator.share({
+                        title: `Báo cáo nhập vật tư - ${state.siteName}`,
+                        text: generateZaloSummaryText(),
+                        files: [file]
+                    });
+                    showToast('Đã mở menu chia sẻ file Excel!', 'success');
+                    return;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Đã tải ${fileName} — mở Zalo và đính kèm file để gửi!`, 'success');
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.error('Lỗi chia sẻ/tải file Excel cho Zalo:', err);
+                showToast('Không thể tạo file Excel để gửi, vui lòng thử lại!', 'error');
+            }
+        }
+
+        // =====================================================================
+        // EXCEL (.XLSX) BACKUP & RESTORE (WITH LEGACY .JSON FALLBACK)
+        // =====================================================================
+        function openDataModal() {
+            const modal = document.getElementById('dataModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDataModal() {
+            const modal = document.getElementById('dataModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function parseVNDateToISO(val) {
+            if (!val) return getTodayISO();
+            if (typeof val === 'number') {
+                const utcDays = Math.floor(val - 25569);
+                const d = new Date(utcDays * 86400 * 1000);
+                if (!Number.isNaN(d.getTime())) {
+                    return d.toISOString().slice(0, 10);
+                }
+            }
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            const vnMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (vnMatch) {
+                const dd = vnMatch[1].padStart(2, '0');
+                const mm = vnMatch[2].padStart(2, '0');
+                return `${vnMatch[3]}-${mm}-${dd}`;
+            }
+            return getTodayISO();
+        }
+
+        function exportBackupExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Thư viện Excel chưa tải xong, hãy thử lại!', 'error');
+                return;
+            }
+
+            try {
+                const wb = XLSX.utils.book_new();
+                const exportedAtText = getFormattedDateTimeVN();
+
+                const backupRows = state.receipts.map((item, idx) => ({
+                    values: [
+                        idx + 1,
+                        formatDateVN(item.date),
+                        item.name,
+                        item.unit,
+                        Number(item.quantity) || 0,
+                        item.party || '',
+                        item.note || '',
+                        item.id || generateUID()
+                    ],
+                    meta: {}
+                }));
+
+                const wsBackup = buildStyledWorksheet({
+                    bannerTitle: 'DỮ LIỆU SAO LƯU NHẬP VẬT TƯ CÔNG TRƯỜNG',
+                    siteNameText: state.siteName,
+                    exportedAtText,
+                    filterText: `Tổng số phiếu nhập sao lưu: ${state.receipts.length} phiếu • Dùng file này để khôi phục dữ liệu`,
+                    headers: ['STT', 'Ngày nhập', 'Tên vật tư', 'ĐVT', 'Số lượng nhập', 'Biển số xe / Nhà cung cấp', 'Ghi chú', 'Mã phiếu'],
+                    dataRows: backupRows,
+                    summaryRows: [],
+                    colAlignments: ['center', 'center', 'left', 'center', 'right', 'left', 'left', 'center'],
+                    numericCols: [4],
+                    minColWidths: [7, 15, 36, 10, 16, 28, 28, 22],
+                    styleRowHook: (cellStyle, _meta, cIdx) => {
+                        if (cIdx === 2 || cIdx === 4) {
+                            cellStyle.font.bold = true;
+                        }
+                    }
+                });
+
+                XLSX.utils.book_append_sheet(wb, wsBackup, 'Du_Lieu_Sao_Luu');
+
+                const summary = computeInboundSummary(state.receipts);
+                const summaryRefRows = summary.map((item, idx) => ({
+                    values: [
+                        idx + 1,
+                        item.name,
+                        item.unit,
+                        Number(item.count) || 0,
+                        Number(item.totalQty) || 0
+                    ],
+                    meta: {}
+                }));
+
+                const wsSummaryRef = buildStyledWorksheet({
+                    bannerTitle: 'BẢNG TỔNG HỢP NHẬP VẬT TƯ (BẢN SAO LƯU)',
+                    siteNameText: state.siteName,
+                    exportedAtText,
+                    filterText: `Tổng số loại vật tư: ${summary.length} mặt hàng`,
+                    headers: ['STT', 'Tên vật tư', 'ĐVT', 'Số lần nhập', 'Tổng số lượng nhập'],
+                    dataRows: summaryRefRows,
+                    summaryRows: [],
+                    colAlignments: ['center', 'left', 'center', 'center', 'right'],
+                    numericCols: [3, 4],
+                    minColWidths: [7, 38, 12, 16, 20]
+                });
+
+                XLSX.utils.book_append_sheet(wb, wsSummaryRef, 'Tong_Hop_Nhap');
+
+                XLSX.writeFile(wb, `SaoLuu_NhapVatTu_${getTodayISO()}.xlsx`, { bookType: 'xlsx' });
+                showToast('Đã tải file sao lưu nhập kho Excel (.XLSX) thành công!', 'success');
+            } catch (err) {
+                console.error('Lỗi xuất sao lưu Excel:', err);
+                showToast('Có lỗi khi tạo file sao lưu Excel!', 'error');
+            }
+        }
+
+        function importBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const fileNameLower = file.name.toLowerCase();
+            const reader = new FileReader();
+
+            if (fileNameLower.endsWith('.xlsx') || fileNameLower.endsWith('.xls')) {
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+
+                        const targetSheetName = wb.SheetNames.includes('Du_Lieu_Sao_Luu')
+                            ? 'Du_Lieu_Sao_Luu'
+                            : wb.SheetNames.includes('Nhat_Ky_Nhap_Kho')
+                                ? 'Nhat_Ky_Nhap_Kho'
+                                : wb.SheetNames[0];
+
+                        const ws = wb.Sheets[targetSheetName];
+                        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+                        let extractedSiteName = '';
+                        for (let i = 0; i < Math.min(rows.length, 6); i++) {
+                            const firstCell = String(rows[i][0] || '').trim();
+                            if (firstCell.toUpperCase().startsWith('CÔNG TRƯỜNG:')) {
+                                extractedSiteName = firstCell.replace(/^CÔNG TRƯỜNG:\s*/i, '').trim();
+                                break;
+                            }
+                        }
+
+                        let headerRowIdx = -1;
+                        let colMap = {};
+                        for (let i = 0; i < rows.length; i++) {
+                            const normalizedRow = rows[i].map(c => String(c || '').trim().toLowerCase());
+                            const nameIdx = normalizedRow.findIndex(c => c.includes('tên vật tư'));
+                            const qtyIdx = normalizedRow.findIndex(c => c.includes('số lượng'));
+                            if (nameIdx !== -1 && qtyIdx !== -1) {
+                                headerRowIdx = i;
+                                colMap = {
+                                    date: normalizedRow.findIndex(c => c.includes('ngày')),
+                                    type: normalizedRow.findIndex(c => c.includes('loại')),
+                                    name: nameIdx,
+                                    unit: normalizedRow.findIndex(c => c.includes('đvt') || c.includes('đơn vị')),
+                                    qty: qtyIdx,
+                                    party: normalizedRow.findIndex(c => c.includes('biển số') || c.includes('nhà cung cấp') || c.includes('ncc')),
+                                    note: normalizedRow.findIndex(c => c.includes('ghi chú')),
+                                    id: normalizedRow.findIndex(c => c.includes('mã phiếu'))
+                                };
+                                break;
+                            }
+                        }
+
+                        if (headerRowIdx === -1) {
+                            throw new Error('Không tìm thấy bảng dữ liệu nhập vật tư hợp lệ trong file Excel.');
+                        }
+
+                        const restoredList = [];
+                        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+                            const row = rows[r];
+                            const rawType = colMap.type !== -1 ? String(row[colMap.type] || '').trim().toUpperCase() : '';
+                            if (rawType.includes('XUẤT') || rawType === 'OUT') continue;
+
+                            const rawName = String(row[colMap.name] || '').trim();
+                            if (!rawName || rawName.toUpperCase().startsWith('TỔNG CỘNG')) continue;
+
+                            const qtyVal = typeof row[colMap.qty] === 'number'
+                                ? row[colMap.qty]
+                                : parseFloat(String(row[colMap.qty] || '0').replace(/\./g, '').replace(',', '.'));
+
+                            if (Number.isNaN(qtyVal) || qtyVal <= 0) continue;
+
+                            restoredList.push({
+                                id: (colMap.id !== -1 && String(row[colMap.id] || '').trim()) || generateUID(),
+                                date: colMap.date !== -1 ? parseVNDateToISO(row[colMap.date]) : getTodayISO(),
+                                name: rawName,
+                                unit: (colMap.unit !== -1 && String(row[colMap.unit] || '').trim()) || 'Cái',
+                                quantity: qtyVal,
+                                party: colMap.party !== -1 ? String(row[colMap.party] || '').trim() : '',
+                                note: colMap.note !== -1 ? String(row[colMap.note] || '').trim() : '',
+                                createdAt: Date.now() + r
+                            });
+                        }
+
+                        if (extractedSiteName) {
+                            state.siteName = extractedSiteName;
+                            document.getElementById('siteNameEditable').textContent = state.siteName;
+                        }
+                        state.receipts = restoredList;
+                        saveToStorage(`Đã khôi phục ${restoredList.length} phiếu nhập từ file Excel!`);
+                        closeDataModal();
+                        renderAll();
+                    } catch (err) {
+                        console.error(err);
+                        showToast('File Excel không đúng định dạng sao lưu của ứng dụng!', 'error');
+                    } finally {
+                        event.target.value = '';
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+                return;
+            }
+
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const rawArr = Array.isArray(parsed.receipts)
+                        ? parsed.receipts
+                        : Array.isArray(parsed.transactions)
+                            ? parsed.transactions.filter(t => !t.type || t.type === 'IN')
+                            : null;
+                    if (!rawArr) throw new Error('Cấu trúc JSON không hợp lệ');
+
+                    if (typeof parsed.siteName === 'string' && parsed.siteName.trim()) {
+                        state.siteName = parsed.siteName.trim();
+                        document.getElementById('siteNameEditable').textContent = state.siteName;
+                    }
+                    state.receipts = rawArr;
+                    saveToStorage(`Đã khôi phục ${rawArr.length} phiếu nhập từ file sao lưu!`);
+                    closeDataModal();
+                    renderAll();
+                } catch (err) {
+                    console.error(err);
+                    showToast('File sao lưu không hợp lệ hoặc bị lỗi định dạng!', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =====================================================================
+        // SAMPLE DATA FOR TESTING (CHỈ NHẬP KHO)
+        // =====================================================================
+        function loadSampleData() {
+            const today = getTodayISO();
+            state.siteName = 'DỰ ÁN NHÀ MÁY CƠ KHÍ CHÍNH XÁC - KCN BẮC THĂNG LONG';
+            document.getElementById('siteNameEditable').textContent = state.siteName;
+
+            const base = Date.now();
+            state.receipts = [
+                {
+                    id: generateUID(),
+                    date: today,
+                    name: 'Xi măng PCB40 Hoàng Thạch',
+                    unit: 'Bao',
+                    quantity: 300,
+                    party: 'Xe tải 29H-512.40 • NCC Đức Phát',
+                    note: 'Nhập đợt 1 làm lán trại & móng',
+                    createdAt: base - 4000
+                },
+                {
+                    id: generateUID(),
+                    date: today,
+                    name: 'Thép cây Hòa Phát D16',
+                    unit: 'Cây',
+                    quantity: 200,
+                    party: 'Xe đầu kéo 15H-089.12 • Thép Việt Đức',
+                    note: 'Đủ chứng chỉ xuất xưởng',
+                    createdAt: base - 3000
+                },
+                {
+                    id: generateUID(),
+                    date: today,
+                    name: 'Cát vàng xây dựng',
+                    unit: 'm3',
+                    quantity: 45,
+                    party: 'Xe ben 89C-204.66 • Bãi sông Hồng',
+                    note: 'Đã kiểm tra khối lượng tại cổng',
+                    createdAt: base - 2000
+                },
+                {
+                    id: generateUID(),
+                    date: today,
+                    name: 'Gạch đặc Tuynel loại A',
+                    unit: 'Viên',
+                    quantity: 5000,
+                    party: 'Xe tải 90C-118.90 • Nhà máy gạch Hà Nam',
+                    note: 'Tập kết khu vực nhà bảo vệ',
+                    createdAt: base - 1000
+                }
+            ];
+
+            saveToStorage('Đã nạp dữ liệu mẫu nhập kho thành công!');
+            renderAll();
+        }
+
+        // =====================================================================
+        // TOAST HELPER
+        // =====================================================================
+        function showToast(message, type = 'success') {
+            const host = document.getElementById('toastHost');
+            const el = document.createElement('div');
+            const palette = {
+                success: 'bg-emerald-700 text-white border-emerald-950',
+                error: 'bg-red-700 text-white border-red-950',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            el.className = `${palette[type] || palette.info} px-4 py-3 rounded-2xl shadow-2xl border-b-4 font-extrabold text-sm md:text-base transition-all duration-300 pointer-events-auto`;
+            el.textContent = message;
+            host.appendChild(el);
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 280);
+            }, 2800);
+        }
+
+        // =====================================================================
+        // PWA SERVICE WORKER & INSTALL PROMPT
+        // =====================================================================
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const banner = document.getElementById('pwaInstallBanner');
+            if (banner) banner.classList.remove('hidden');
+        });
+
+        async function triggerPWAInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('Đang cài đặt ứng dụng lên màn hình chính...', 'success');
+            }
+            deferredInstallPrompt = null;
+            const banner = document.getElementById('pwaInstallBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const banner = document.getElementById('pwaInstallBanner');
+            if (banner) banner.classList.add('hidden');
+            showToast('Đã cài đặt ứng dụng Sổ Nhập Vật Tư!', 'success');
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker PWA đã sẵn sàng'))
+                    .catch((err) => console.warn('Lỗi đăng ký Service Worker:', err));
+            });
+        }
+
+        // =====================================================================
+        // BOOTSTRAP
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            document.getElementById('siteNameEditable').textContent = state.siteName;
+            document.getElementById('inboundUnitInput').addEventListener('input', (e) => {
+                highlightSelectedUnitChip(e.target.value);
+            });
+            renderAll();
+        });
+    </script>
+</body>
+</html>
